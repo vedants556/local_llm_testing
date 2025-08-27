@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChatGPT-like Interface</title>
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13k+zT1/N5L5B8HlA=="
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+  <style>
+    :root {
+      --bg-primary: #343541;
+      --bg-secondary: #40414f;
+      --text-primary: #fff;
+      --text-secondary: #d1d5db;
+      --border-color: #555660;
+      --icon-color: #a4a4b4;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+        Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #chat {
+      flex: 1;
+      padding: 20px 20px 10px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+    }
+
+    /* Scrollbar styles for WebKit browsers (Chrome, Safari) */
+    #chat::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    #chat::-webkit-scrollbar-track {
+      background: var(--bg-primary);
+    }
+
+    #chat::-webkit-scrollbar-thumb {
+      background-color: #555;
+      border-radius: 4px;
+      border: 2px solid var(--bg-primary);
+    }
+
+    .message {
+      display: flex;
+      align-items: flex-start;
+      padding: 15px;
+      border-bottom: 1px solid var(--bg-secondary);
+      line-height: 1.5;
+    }
+
+    .message:last-child {
+      border-bottom: none;
+    }
+
+    .user-message {
+      background-color: var(--bg-primary);
+    }
+
+    .assistant-message {
+      background-color: var(--bg-secondary);
+    }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-right: 15px;
+      font-weight: bold;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .user-avatar {
+      background-color: #58a6ff;
+    }
+
+    .assistant-avatar {
+      background-color: #10a37f;
+    }
+
+    .message-content {
+      max-width: 100%;
+      overflow-wrap: break-word;
+    }
+
+    .input-area {
+      position: relative;
+      width: 100%;
+      max-width: 768px;
+      margin: 0 auto 20px;
+      padding: 0 20px;
+      box-sizing: border-box;
+    }
+
+    #input-container {
+      display: flex;
+      align-items: center;
+      background-color: var(--bg-secondary);
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      padding: 10px 15px;
+    }
+
+    #input {
+      flex: 1;
+      padding: 10px 0;
+      background-color: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-size: 16px;
+      resize: none;
+      min-height: 24px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    #input::placeholder {
+      color: var(--text-secondary);
+    }
+
+    #input:focus {
+      outline: none;
+    }
+
+    .send-button {
+      background-color: transparent;
+      border: none;
+      cursor: pointer;
+      color: var(--icon-color);
+      margin-left: 10px;
+      padding: 5px;
+      transition: color 0.2s ease;
+    }
+
+    .send-button:hover:not(:disabled) {
+      color: var(--text-primary);
+    }
+
+    .send-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    .reset-button-container {
+      position: absolute;
+      top: -45px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .reset-button {
+      background-color: var(--bg-secondary);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .reset-button:hover {
+      background-color: #555660;
+    }
+  </style>
+</head>
+<body>
+  <div id="chat"></div>
+
+  <div class="input-area">
+    <div class="reset-button-container">
+      <button class="reset-button" onclick="resetChat()">
+        <i class="fas fa-redo-alt"></i> Reset Chat
+      </button>
+    </div>
+    <div id="input-container">
+      <textarea
+        id="input"
+        rows="1"
+        placeholder="Send a message..."
+        oninput="autoResize()"
+        onkeydown="handleKeyDown(event)"
+      ></textarea>
+      <button class="send-button" id="send-btn" disabled onclick="send()">
+        <i class="fas fa-arrow-up"></i>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const inputEl = document.getElementById("input");
+    const sendBtn = document.getElementById("send-btn");
+
+    inputEl.addEventListener("input", () => {
+      sendBtn.disabled = inputEl.value.trim().length === 0;
+    });
+
+    function autoResize() {
+      inputEl.style.height = "auto";
+      inputEl.style.height = inputEl.scrollHeight + "px";
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        if (inputEl.value.trim().length > 0) {
+          send();
+        }
+      }
+    }
+
+    async function send() {
+      const msg = inputEl.value.trim();
+      if (!msg) return;
+
+      appendMessage("user", msg);
+      inputEl.value = "";
+      autoResize();
+      sendBtn.disabled = true;
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: msg }),
+        });
+
+        const data = await res.json();
+        if (data.response) {
+          appendMessage("assistant", data.response);
+        } else {
+          appendMessage(
+            "assistant",
+            "Error: " + (data.error || "Unknown error")
+          );
+        }
+      } catch (err) {
+        appendMessage("assistant", "Error: Could not connect to server.");
+      }
+    }
+
+    async function resetChat() {
+      await fetch("/api/reset", { method: "POST" });
+      document.getElementById("chat").innerHTML = "";
+    }
+
+    function appendMessage(role, text) {
+      const chat = document.getElementById("chat");
+      const messageDiv = document.createElement("div");
+      messageDiv.className = `message ${role}-message`;
+
+      const avatarDiv = document.createElement("div");
+      avatarDiv.className = `avatar ${role}-avatar`;
+      if (role === "user") {
+        avatarDiv.innerHTML = `<i class="fa-regular fa-user"></i>`;
+      } else {
+        avatarDiv.innerHTML = `<i class="fa-solid fa-robot"></i>`;
+      }
+
+      const contentDiv = document.createElement("div");
+      contentDiv.className = "message-content";
+      contentDiv.innerText = text;
+
+      messageDiv.appendChild(avatarDiv);
+      messageDiv.appendChild(contentDiv);
+      chat.appendChild(messageDiv);
+      chat.scrollTop = chat.scrollHeight;
+    }
+  </script>
+</body>
+</html>
