@@ -14,7 +14,7 @@ app.add_middleware(
 CHAT_HISTORY = []
 
 OLLAMA_API = "http://localhost:11434/api/chat"
-MODEL = "gemma3:4b"
+MODEL = "gemma3:270m"
 
 @app.post("/api/chat")
 async def chat(request: Request):

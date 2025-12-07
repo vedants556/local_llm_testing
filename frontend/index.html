@@ -11,6 +11,7 @@
     crossorigin="anonymous"
     referrerpolicy="no-referrer"
   />
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
     :root {
       --bg-primary: #343541;
@@ -40,7 +41,6 @@
       scroll-behavior: smooth;
     }
 
-    /* Scrollbar styles for WebKit browsers (Chrome, Safari) */
     #chat::-webkit-scrollbar {
       width: 8px;
     }
@@ -99,6 +99,32 @@
     .message-content {
       max-width: 100%;
       overflow-wrap: break-word;
+    }
+
+    .message-content h1,
+    .message-content h2,
+    .message-content h3 {
+      margin: 8px 0;
+    }
+
+    .message-content code {
+      background-color: #2d2d2d;
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+
+    .message-content pre code {
+      display: block;
+      padding: 10px;
+      background-color: #2d2d2d;
+      border-radius: 6px;
+      overflow-x: auto;
+    }
+
+    .message-content a {
+      color: #58a6ff;
+      text-decoration: underline;
     }
 
     .input-area {
@@ -269,15 +295,19 @@
 
       const avatarDiv = document.createElement("div");
       avatarDiv.className = `avatar ${role}-avatar`;
-      if (role === "user") {
-        avatarDiv.innerHTML = `<i class="fa-regular fa-user"></i>`;
-      } else {
-        avatarDiv.innerHTML = `<i class="fa-solid fa-robot"></i>`;
-      }
+      avatarDiv.innerHTML =
+        role === "user"
+          ? `<i class="fa-regular fa-user"></i>`
+          : `<i class="fa-solid fa-robot"></i>`;
 
       const contentDiv = document.createElement("div");
       contentDiv.className = "message-content";
-      contentDiv.innerText = text;
+
+      if (role === "assistant") {
+        contentDiv.innerHTML = marked.parse(text);
+      } else {
+        contentDiv.innerText = text;
+      }
 
       messageDiv.appendChild(avatarDiv);
       messageDiv.appendChild(contentDiv);
